@@ -66,7 +66,35 @@ def check_plan_raw(raw, app_names=None, ctx=None):
     if len(flat) > 2 * MAX_STEPS:
         raise PlanError("plan trop long")
     plan = [check_step(s.get("outil"), s.get("arg"), app_names, ctx) for s in flat]
+    _check_related(steps, ctx)          # avant expansion : une routine peut contenir un salon
     return plan, [{"outil": s.get("outil"), "arg": (s.get("arg") or "").strip()} for s in flat]
+
+
+NAMED = {"discord_salon", "routine"}         # outils dont l'argument est un nom qui doit avoir été dit
+
+
+def _said(name, phrase):
+    """Le nom (ou un mot proche) est dans la phrase ? « binge bang » ~ « bingebang »."""
+    from difflib import SequenceMatcher
+    from .outils_base import norm_name
+    n, p = norm_name(name), norm_name(phrase)
+    if not n or n.replace(" ", "") in p.replace(" ", ""):
+        return True
+    words = p.split()
+    return any(SequenceMatcher(None, w, x).ratio() >= 0.75 for w in n.split() if len(w) >= 3 for x in words)
+
+
+def _check_related(flat, ctx):
+    """Garde-fou : le modèle qui ne comprend pas se rabat sur un nom connu (favori, salon) : refusé."""
+    phrase = ctx.get("phrase")
+    if not phrase:
+        return
+    fav = ctx.get("favoris")
+    favs = {s for s in (fav.names() if fav is not None else [])}
+    for s in flat:
+        outil, arg = s.get("outil"), (s.get("arg") or "").strip()
+        if (outil in NAMED or (outil == "site" and arg in favs)) and not _said(arg, phrase):
+            raise PlanError(f"je n'ai pas compris « {phrase} »")
 
 
 # ---------------------------------------------------------------- YouTube sans navigateur ni clic

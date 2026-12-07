@@ -103,11 +103,27 @@ TOOLS = {
 }
 EXPANDING = {"routine", "refais"}       # remplacés par leurs étapes au moment du plan
 
+MISHEARD = [(re.compile(r"\bla p[eèé]l+e?\b", re.I), "l'appel")]   # Whisper : « l'appel » entendu « la pelle »
+
+
+def fix_mishearing(phrase):
+    """Corrige les erreurs de transcription connues avant le modèle."""
+    for pat, good in MISHEARD:
+        phrase = pat.sub(good, phrase)
+    return phrase
+
+
 SYSTEM = (
     "Tu transformes une demande orale (transcrite, donc parfois approximative) en plan d'actions pour Iris, "
     "l'assistant d'un utilisateur qui ne peut pas se servir de ses mains. Tu ne peux utiliser QUE ces outils :\n"
     + "\n".join(f"- {k} : {v}" for k, v in TOOLS.items()) +
     "\nRègles :\n"
+    "- La transcription se trompe souvent de mots qui sonnent pareil : prends toujours le sens le plus probable "
+    "pour un assistant d'ordinateur (« la pelle » = « l'appel »), ne refuse jamais à cause d'un mot mal entendu.\n"
+    "- Raccrocher, mettre fin à l'appel, quitter l'appel, couper l'appel, quitter le vocal : discord_raccroche.\n"
+    "- « déconnecte / coupe le micro de / rends sourd X (de l'appel) » : X est un membre, recopie son nom tel "
+    "quel même s'il semble mal écrit (Iris trouve le pseudo le plus proche) : discord_deconnecte, discord_muet, "
+    "discord_sourd.\n"
     "- Pour une vidéo YouTube, utilise youtube directement (il ouvre eux-mêmes le navigateur) : "
     "jamais ouvrir Chrome puis taper dans la barre.\n"
     "- Pour une vidéo déjà vue, utilise historique_video ; pour ouvrir un site, site avec son nom.\n"
