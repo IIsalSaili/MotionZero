@@ -234,10 +234,30 @@ def vscode_in_front():
 IRIS_EXES = ("python.exe", "pythonw.exe")
 
 
+# Interface de Windows tenue par explorer.exe (barre des tâches, zone de notification…) : jamais l'appli
+# « devant ». 06/12 : en plein écran Chrome, elle prenait le premier plan, le mode Chrome sautait et l'île
+# n'affichait plus que le logo. Le bureau (Progman, WorkerW) et les vraies fenêtres de l'explorateur comptent.
+SHELL_CLASSES = ("Shell_TrayWnd", "Shell_SecondaryTrayWnd", "NotifyIconOverflowWindow",
+                 "TopLevelWindowForOverflowXamlIsland", "XamlExplorerHostIslandWindow", "ForegroundStaging",
+                 "MultitaskingViewFrame", "TaskListThumbnailWnd", "Windows.UI.Core.CoreWindow")
+
+
+def front_exe_of(exe, cls):
+    """Programme à retenir comme appli devant, ou "" (ignoré) pour l'interface de Windows. Pur : testable."""
+    if (exe or "").lower() == "explorer.exe" and cls in SHELL_CLASSES:
+        return ""
+    return exe or ""
+
+
 def foreground_exe():
-    """Programme de la fenêtre au premier plan (« code.exe », « pythonw.exe » pour Iris…), ou ""."""
+    """Programme de la fenêtre au premier plan (« code.exe », « pythonw.exe » pour Iris…), ou ""
+    (rien, ou barre des tâches et autres morceaux de l'interface de Windows)."""
     hwnd = ctypes.windll.user32.GetForegroundWindow()
-    return _exe_of(hwnd) if hwnd else ""
+    if not hwnd:
+        return ""
+    buf = ctypes.create_unicode_buffer(256)
+    ctypes.windll.user32.GetClassNameW(hwnd, buf, 256)
+    return front_exe_of(_exe_of(hwnd), buf.value)
 
 
 def chrome_tab_count(hwnd=None):
