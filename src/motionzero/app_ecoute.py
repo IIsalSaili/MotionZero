@@ -11,9 +11,14 @@ from .sounds import is_failure
 from .vscode import foreground_exe
 
 from .app_outils import (CONFIRM_WORDS, CONV_FILE, ERROR_NOTICE, POINTER_FILE, QUIET_FILE, QUOTA_FILE, VOLUME_FILE, VOLUME_STEPS, cam_down, cand_panel, detect_period, drain, last_tab, lower_priority, next_quiet, next_volume, note_error, pick_toast, plan_card, read_conversation, read_pointer, read_quiet, read_volume, reminder_shown, top_shown, watch_engine, write_pointer)  # noqa: F401
+from .bruit import night
 from .app_actions import (bot_absent, bot_events, discord_actions, discord_command, discord_spoken, open_actions, question_actions, type_actions, vscode_actions)  # noqa: F401
 
 _log = logging.getLogger("motionzero")
+
+
+def _hour():
+    return datetime.datetime.now().hour
 
 
 class EcouteMixin:
@@ -45,6 +50,7 @@ class EcouteMixin:
         self._conversation()
         self._volume()
         self._lecture()
+        self._noise(t)
         if t - self.chrome_check_t >= 0.3:
             self.chrome_check_t = t           # le mode Chrome suit Chrome au premier plan (14/11)
             acts += core.front_app(foreground_exe(), t)
@@ -132,6 +138,20 @@ class EcouteMixin:
                     d.speaker.hush()          # décochée : la phrase en cours s'arrête aussi
             d.bridge.lecture.emit(d.lecture)
             _log.info("lecture a voix haute %s", "cochee" if d.lecture else "decochee")
+
+    def _noise(self, t):
+        """Alerte bruit : la case de l'accueil, puis le logo si le micro a capté trop fort, le soir seulement."""
+        d = self.d
+        for _ in drain(getattr(d, "noise_requests", None) or queue.Queue()):
+            d.noise = not d.noise
+            from . import reglages
+            reglages.write_flag(reglages.BRUIT_FILE, d.noise)
+            d.bridge.noise.emit(d.noise)
+            _log.info("alerte bruit %s", "cochee" if d.noise else "decochee")
+        if not getattr(d, "noise", False) or d.listener is None:
+            return
+        if t - getattr(d.listener, "noise_t", -1e9) < 0.3 and night(_hour()):
+            d.bridge.noise_alert.emit()
 
     def _camera(self):
         """Clics sur « caméra » : le fil caméra ferme / rouvre la webcam lui-même. Seulement boucle principale."""

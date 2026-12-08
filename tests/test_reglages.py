@@ -11,7 +11,7 @@ from motionzero.reglages import GROUPES, IDS, REGLAGES, par_groupe, read_flag, r
 
 VALEURS = {"souris": ("main", "tete"), "camera": (False, True), "conversation": (True, False),
            "voix_basse": ("auto", "oui", "non"), "volume": (0.3, 0.5, 0.7, 1.0), "lecture": (False, True),
-           "son": (False, True)}
+           "son": (False, True), "bruit": (False, True)}
 
 
 def test_registre_complet():

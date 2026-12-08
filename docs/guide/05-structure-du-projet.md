@@ -96,6 +96,8 @@ graph LR
 | `speech.py` | lecture à voix haute (SAPI) | 78 | test_discord_link |
 | `sounds.py` | sons d'Iris | 193 | test_sounds |
 | `volume.py` | volume Windows à la voix | 157 | test_volume |
+| `bruit.py` | alerte bruit du soir : niveau du micro, seuil, horaires | 30 | test_bruit |
+| `ui_bruit.py` | logo rouge clignotant à gauche de l'écran | 75 | test_bruit |
 | `fenetre.py` | plein écran par l'API Windows ; « iris guide » (cette doc dans le navigateur) | 50 | test_texte_fenetres, test_aide |
 | `aide.py` | contenu de « iris aide » : commandes par thème, bloc du mode en cours | 110 | test_aide |
 | `power.py` | rallumer l'écran | 35 | test_power |

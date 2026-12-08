@@ -10,6 +10,7 @@ from dataclasses import dataclass
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from . import parametres as _p   # tous les choix dans parametres.json (26/11)
 LECTURE_FILE = _p.LECTURE         # « oui » : rappels, messages et réponses lus
+BRUIT_FILE = _p.BRUIT             # alerte bruit du soir
 SECTION_FILE = _p.SECTION         # dernière section ouverte de l'accueil
 SECTIONS = ("maintenant", "reglages", "conso")
 
@@ -31,6 +32,7 @@ REGLAGES = (
     Reglage("voix_basse", "Voix et sons", "Mode voix basse"),
     Reglage("volume", "Voix et sons", "Volume d'Iris"),
     Reglage("lecture", "Voix et sons", "Lecture à voix haute"),
+    Reglage("bruit", "Voix et sons", "Alerte bruit"),
     Reglage("son", "Dépannage", "Micro ou son bloqué"),
 )
 IDS = tuple(r.id for r in REGLAGES)
@@ -64,6 +66,9 @@ def tile_text(rid, value):
     if rid == "lecture":
         return ("Activée", "rappels et messages Discord lus", "ok") if value else \
                ("Désactivée", "rien n'est lu à voix haute", "neutre")
+    if rid == "bruit":
+        return ("Activée", "logo rouge, 20 h - 8 h", "ok") if value else \
+               ("Désactivée", "aucune alerte", "neutre")
     if rid == "son":                    # value : True = réparation en cours
         return ("En cours…", "micro et sortie rouverts", "neutre") if value else \
                ("Tout rouvrir", "sans redémarrer le PC", "neutre")

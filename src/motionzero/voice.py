@@ -10,6 +10,7 @@ import queue
 import threading
 import time
 from collections import deque
+from .bruit import too_loud
 from .voice_base import (AFTER_IRIS_S, ALWAYS_HEARD, BYPASS_EXCLUDED, BYPASS_LONE_CONF, BYPASS_MIN_CONF, CAL_ONLY, END_SILENCE_S, FREE_MAX_WORDS, FREE_PREROLL_S, FREE_TAIL_S, FREE_WAKE_RATIO, GRAMMAR, GRAMMARS, IRIS_GAP_S, IRIS_MIN_CONF, IRIS_SURE_CONF, LONE_MIN_CONF, MAX_CAPTURE_S, MODE_SPLIT, MOUSE_ONLY, QUIET_CHOICES, QUIET_FROM_H, QUIET_IRIS_CONF, QUIET_TO_H, QUIET_WAKE_RATIO, SHORT_PHRASE, SOLO_TOO, SPLIT, SPOKEN, STALL_RETRY_S, STALL_S, VIA_INSTRUCTION, VoiceEvent, WAKE_WORD, WORDS, _calendar_words, _dedupe, _gap, _grammars, _join_demute, _rms, accepted_words, apercu, bypassable, cand_grammar, confirmed, default_model_dir, grammar, quiet_active, rejection)  # noqa: F401
 
 log = logging.getLogger("motionzero.voice")
@@ -36,6 +37,7 @@ class VoiceListener:
         self.last_rms = 0.0         # pour le journal pendant la dictée
         self._partial = ""          # dernier texte provisoire de la reconnaissance
         self.last_rejected = None   # (texte affiché, instant) : commande entendue mais bloquée (pour l'île)
+        self.noise_t = -1e9         # dernier instant « trop fort » (lu par la boucle principale)
         self.capture = None         # morceaux de son gardés pendant « iris question »
         self.quiet = False          # voix basse : écrit par la boucle principale (un booléen), lu ici
         self.conversation = True    # bouton « mode conversation » de l'accueil : décoché, pas de 2e vérification
@@ -104,6 +106,8 @@ class VoiceListener:
             capture.append(block)
         rms = _rms(block)
         self.last_rms = rms
+        if too_loud(rms):             # alerte bruit du soir
+            self.noise_t = time.perf_counter()
         if rms < self.ambient * 1.5:  # seulement les moments calmes : la voix ne fausse pas le bruit de fond
             self.ambient = 0.98 * self.ambient + 0.02 * rms
         if rms >= min(max(self.ambient * 3.0, 400.0), 1500.0):

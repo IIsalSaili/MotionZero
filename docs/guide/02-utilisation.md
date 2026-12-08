@@ -40,6 +40,10 @@ La carte **Volume d'Iris** de l'accueil règle les sons d'Iris seulement (pas le
 
 Si les « Effets d'animation » sont coupés dans Windows (Accessibilité > Effets visuels), l'île ne cligne plus, l'heure apparaît sans animation et l'alarme reste rouge sans pulser. Le réglage est lu au démarrage d'Iris.
 
+## Alerte bruit
+
+De 20 h à 8 h, un logo de son rouge clignote au bord gauche de l'écran quand le micro capte un niveau de 50 ou plus, même très bref (30 ms) : les fausses alertes sont préférées aux bruits ratés. Le niveau va de 0 à 90 : ce ne sont pas des décibels de sonomètre. Aucun son n'est enregistré. Il faut que la voix soit activée. Carte **Alerte bruit** (Réglages), activée par défaut. Seuil et horaires : `bruit.py`.
+
 ## Voix basse
 
 De 22 h à 7 h, Iris accepte une voix plus faible : la vérification qui écarte les mots de conversation devient moins stricte, mais les phrases longues restent refusées. La carte **Mode voix basse** de l'accueil passe de « le soir » à « toujours » puis « jamais ».

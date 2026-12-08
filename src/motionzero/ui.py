@@ -30,5 +30,7 @@ class Bridge(QObject):
     camera = Signal(bool)    # webcam coupée (True) / allumée -> bouton de l'accueil
     iris_volume = Signal(float)  # volume des sons d'Iris choisi -> bouton de l'accueil
     lecture = Signal(bool)   # lecture à voix haute cochée / décochée -> carte de l'accueil
+    noise = Signal(bool)     # alerte bruit cochée / décochée -> carte de l'accueil
+    noise_alert = Signal()   # trop de bruit le soir -> logo à gauche de l'écran
 
 

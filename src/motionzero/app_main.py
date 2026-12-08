@@ -173,15 +173,21 @@ def main(argv=None):
     qt = QApplication.instance() or QApplication([])
     set_app_icon(qt)
     from .reglages import LECTURE_FILE, SECTION_FILE, read_flag
+    from .reglages import BRUIT_FILE
+    from .ui_bruit import NoiseAlert
     lecture = read_flag(LECTURE_FILE, False)   # lecture à voix haute : décochée par défaut
     speaker.allowed = lecture
     view_win = PreviewWindow(pointer=cfg.pointer, quiet=quiet_choice, volume=sounds.mixer.volume, lecture=lecture,
                              section_file=SECTION_FILE)
     volume_requests = queue.Queue()            # clics sur « volume d'Iris » (fil Qt) -> boucle principale
     lecture_requests = queue.Queue()           # clics sur « lecture à voix haute » (fil Qt) -> boucle principale
+    noise_requests = queue.Queue()             # clics sur « alerte bruit » (fil Qt) -> boucle principale
+    noise = read_flag(BRUIT_FILE, True)        # cochée par défaut
+    view_win.set_noise(noise)
     # une carte de réglage cliquée (fil Qt) -> la file de la boucle principale qui l'applique (jamais Core ici)
     setting_queues = {"souris": pointer_requests, "camera": camera_requests, "conversation": conversation_requests,
-                      "voix_basse": quiet_requests, "volume": volume_requests, "lecture": lecture_requests}
+                      "voix_basse": quiet_requests, "volume": volume_requests, "lecture": lecture_requests,
+                      "bruit": noise_requests}
     setting_actions = {}                       # réglages sans file : « son » (rempli plus bas)
 
     def on_setting(rid):
@@ -197,6 +203,7 @@ def main(argv=None):
     bridge = Bridge()
     bridge.lecture.connect(view_win.set_lecture)
     bridge.quiet.connect(view_win.set_quiet)
+    bridge.noise.connect(view_win.set_noise)
     bridge.camera.connect(view_win.set_camera)
     bridge.conversation.connect(view_win.set_conversation)
     view_win.set_conversation(conversation)
@@ -222,6 +229,9 @@ def main(argv=None):
     cursor_glass = GlassOverlay("cursor")      # curseur de la main + loupe : jamais dans les captures
     bridge.state.connect(glass.set_state)
     bridge.state.connect(cursor_glass.set_state)
+    noise_alert = NoiseAlert()                 # logo rouge à gauche : trop de bruit le soir
+    bridge.noise_alert.connect(noise_alert.flash)
+    bridge.noise.connect(lambda on: None if on else noise_alert.stop())
     stop_btn = StopButton()                    # arrêt d'urgence, en bas à droite
     eye_btn = EyeButton(stop_btn)              # œil : montrer / masquer l'overlay dans les partages
     repair_btn = RepairButton()                # tout en bas à gauche : réparer le son (micro figé)
@@ -265,12 +275,13 @@ def main(argv=None):
     bridge.repair_done.connect(lambda: view_win.set_repair_busy(False))
 
     def show_in_captures(visible):
-        for w in (glass, stop_btn):
+        noise_alert.visible_in_captures = visible
+        for w in (glass, stop_btn, noise_alert):
             set_capture_visible(w, visible)
         log.info("overlay %s dans les partages d'ecran", "visible" if visible else "masque")
 
     eye_btn.toggled.connect(show_in_captures)
-    on_top = (glass, cursor_glass, stop_btn, eye_btn, repair_btn)
+    on_top = (glass, cursor_glass, stop_btn, eye_btn, repair_btn, noise_alert)
     top_timer = QTimer()                       # l'overlay reste au-dessus de tout (Windows peut le faire redescendre)
     top_timer.timeout.connect(lambda: raise_topmost(on_top))
     top_timer.start(KEEP_ON_TOP_MS)
@@ -279,7 +290,8 @@ def main(argv=None):
     def hide_all():
         """Cache toutes les fenêtres d'Iris (aperçu, verres, boutons). Avant, au STOP, elles restaient figées
         à l'écran tant que le processus n'était pas sorti (parfois plusieurs minutes)."""
-        for w in (view_win, glass, cursor_glass, stop_btn, eye_btn, repair_btn):
+        noise_alert.timer.stop()
+        for w in (view_win, glass, cursor_glass, stop_btn, eye_btn, repair_btn, noise_alert):
             try:
                 w.hide()
             except RuntimeError:               # fenêtre déjà détruite
@@ -327,7 +339,7 @@ def main(argv=None):
         face_landmarker=face_landmarker, listener=listener, asker=asker, typer=typer, traducteur=traducteur, instructeur=instructeur, candidature=candidature, launcher=launcher,
         app_messages=app_messages, app_message=app_message, pointer_requests=pointer_requests, bot=bot,
         quiet_requests=quiet_requests, camera_requests=camera_requests,
-        conversation_requests=conversation_requests, lecture_requests=lecture_requests, lecture=lecture, conversation=conversation, quiet_choice=quiet_choice, volume_requests=volume_requests,
+        conversation_requests=conversation_requests, lecture_requests=lecture_requests, lecture=lecture, conversation=conversation, quiet_choice=quiet_choice, volume_requests=volume_requests, noise_requests=noise_requests, noise=noise,
         speaker=speaker, desk=desk, quota=Quota(), discord_voice=discord_voice, sounds=sounds, ctl=ctl, vscode_ctl=vscode_ctl,
         bridge=bridge, view_win=view_win, show=show, args=args, live=live, stop=stop))
 
