@@ -102,4 +102,5 @@ CONVERSATION = Param("conversation")   # « oui » (défaut) ou « non »
 QUIET = Param("voix_basse")         # « auto », « oui » ou « non »
 VOLUME = Param("volume")            # volume des sons d'Iris, 0..1
 LECTURE = Param("lecture")          # « oui » : lecture à voix haute
+BRUIT = Param("alerte_bruit")       # « oui » (défaut) ou « non »
 SECTION = Param("accueil_section")  # dernière section ouverte de l'accueil

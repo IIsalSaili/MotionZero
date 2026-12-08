@@ -184,7 +184,7 @@ class PreviewWindow(QWidget):
         self._home = None
         self.pointer = pointer
         for rid, value in (("souris", pointer), ("camera", False), ("conversation", True), ("voix_basse", quiet),
-                           ("volume", volume), ("lecture", lecture), ("son", False)):
+                           ("volume", volume), ("lecture", lecture), ("bruit", True), ("son", False)):
             self.set_reglage(rid, value)
         self.set_stats(None)
         self.set_home({"state": "Démarrage…", "tone": "idle", "mode": "NEUTRE", "mouse": False,
@@ -228,6 +228,9 @@ class PreviewWindow(QWidget):
 
     def set_lecture(self, on):
         self.set_reglage("lecture", on)
+
+    def set_noise(self, on):
+        self.set_reglage("bruit", on)
 
     def set_repair_busy(self, busy):
         self.set_reglage("son", busy)
